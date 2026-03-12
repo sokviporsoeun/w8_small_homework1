@@ -1,12 +1,46 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../data/repositories/songs/song_repository.dart';
 import '../../../states/player_state.dart';
 import '../../../../model/songs/song.dart';
 
+enum AsyncValueState {loading, error, success}
+
+class AsyncValue<T> {
+  final T? data;
+  final Object? error;
+  final AsyncValueState state;
+
+  AsyncValue._({this.data,this.error,required this.state});
+
+  factory AsyncValue.loading(){
+  return AsyncValue._(state: AsyncValueState.loading);
+}
+
+factory AsyncValue.success(T data){
+  return AsyncValue._(state: AsyncValueState.success,
+  data: data
+  );
+}
+
+factory AsyncValue.error(Object error){
+  return AsyncValue._(state: AsyncValueState.error,
+  error: error
+  );
+}
+}
+
+
+
+
 class LibraryViewModel extends ChangeNotifier {
   final SongRepository songRepository;
   final PlayerState playerState;
-  List<Song>? _songs;
+  
+  //async value for represent the 3 states : loading,error,sucess
+  AsyncValue<List<Song>> _songsState = AsyncValue.loading();
 
   LibraryViewModel({required this.songRepository, required this.playerState}) {
     playerState.addListener(notifyListeners);
@@ -15,7 +49,8 @@ class LibraryViewModel extends ChangeNotifier {
     _init();
   }
 
-  List<Song> get songs => _songs == null ? [] : _songs!;
+  //expose async state to ui
+  AsyncValue<List<Song>> get songsState => _songsState;
 
   @override
   void dispose() {
@@ -25,9 +60,22 @@ class LibraryViewModel extends ChangeNotifier {
 
   void _init() async {
     // 1 - Fetch songs
-    _songs = await songRepository.fetchSongs();
+    await _fetchSongs();
+  }
+  Future<void> _fetchSongs() async{
+    //set loading state
+    _songsState = AsyncValue.loading();
+    notifyListeners();
 
-    // 2 - notify listeners
+    try{
+      final songs = await songRepository.fetchSongs();
+
+      //set sucess state
+      _songsState = AsyncValue.success(songs);
+    }catch (e){
+      //set error state
+      _songsState = AsyncValue.error(e);
+    }
     notifyListeners();
   }
 

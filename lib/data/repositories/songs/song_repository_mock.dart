@@ -4,6 +4,8 @@ import '../../../model/songs/song.dart';
 import 'song_repository.dart';
 
 class SongRepositoryMock implements SongRepository {
+int _fetchCount = 0;
+
   final List<Song> _songs = [
     Song(
       id: 's1',
@@ -39,7 +41,13 @@ class SongRepositoryMock implements SongRepository {
 
   @override
   Future<List<Song>> fetchSongs() async {
-    await Future.delayed(Duration(minutes: 2), () {});
+    await Future.delayed(Duration(seconds: 3));
+
+    _fetchCount++;
+
+    if (_fetchCount % 2 ==0){
+      throw Exception("fail to fetch song");
+    }
  
     return _songs;
   }
@@ -51,7 +59,6 @@ class SongRepositoryMock implements SongRepository {
     // - After the delay : Find the song of given id in the list of songs and return it
 
     // - If not found : Throw an error with the message “no song found for id 25 in the database"
-
     return Future.delayed(Duration.zero); // TO CHANGE !
   }
 }
